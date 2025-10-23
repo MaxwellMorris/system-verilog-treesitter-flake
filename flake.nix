@@ -1,42 +1,48 @@
 {
-  description = "Tree-sitter SystemVerilog grammar (standalone build)";
+  description = "Tree-sitter SystemVerilog grammar (multi-platform build)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.05";
   };
 
-  outputs = { self, nixpkgs }: let
-    system = "aarch64-darwin"; # or aarch64-darwin etc.
-    pkgs = import nixpkgs { inherit system; };
-  in {
-    packages.${system}.tree-sitter-systemverilog = pkgs.tree-sitter.buildGrammar {
-      pname = "tree-sitter-systemverilog";
-      version = "0.3.1";
+  outputs = { self, nixpkgs, ... }:
+    let
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "x86_64-darwin"
+        "aarch64-darwin"
+      ];
+      forAllSystems = nixpkgs.lib.genAttrs systems;
+    in {
+      packages = forAllSystems (system:
+        let
+          pkgs = import nixpkgs { inherit system; };
+        in {
+          default = pkgs.tree-sitter.buildGrammar {
+            pname = "tree-sitter-systemverilog";
+            version = "0.3.1";
 
-      src = pkgs.fetchFromGitHub {
-        owner = "gmlarumbe";
-        repo = "tree-sitter-systemverilog";
-        rev = "v0.3.1";
-        sha256 = "sha256-wzsjHDn6ZdGfOlufARurxCTwT8HqMvyfsnIIpXzRUYs="; # replace
-      };
+            src = pkgs.fetchFromGitHub {
+              owner = "gmlarumbe";
+              repo = "tree-sitter-systemverilog";
+              rev = "v0.3.1";
+              sha256 = "sha256-wzsjHDn6ZdGfOlufARurxCTwT8HqMvyfsnIIpXzRUYs=";
+            };
 
-      language = "systemverilog";
+            language = "systemverilog";
 
-      meta = with pkgs.lib; {
-        description = "Tree-sitter grammar for SystemVerilog (IEEE 1800)";
-        homepage = "https://github.com/gmlarumbe/tree-sitter-systemverilog";
-        license = licenses.mit;
-        maintainers = [ maintainers.exampleMaintainer ];
-      };
+            meta = with pkgs.lib; {
+              description = "Tree-sitter grammar for SystemVerilog (IEEE 1800)";
+              homepage = "https://github.com/gmlarumbe/tree-sitter-systemverilog";
+              license = licenses.mit;
+              maintainers = [ maintainers.exampleMaintainer ];
+            };
+          };
+        }
+      );
+
+      defaultPackage = forAllSystems (system: self.packages.${system}.default);
     };
-
-    # For convenience: `nix run` will open a shell with it
-    apps.${system}.default = {
-      type = "app";
-      program = "${self.packages.${system}.tree-sitter-systemverilog}/bin/tree-sitter";
-    };
-
-    defaultPackage.${system} = self.packages.${system}.tree-sitter-systemverilog;
-  };
 }
 
