@@ -32,6 +32,22 @@
 
             language = "systemverilog";
 
+installPhase = ''
+  runHook preInstall
+  mkdir -p $out/lib $out/queries
+  # Rename parser to libtree-sitter-systemverilog.so (or .dylib automatically)
+  cp parser parser_tmp
+  if [[ "$(uname)" == "Darwin" ]]; then
+    mv parser_tmp $out/lib/libtree-sitter-systemverilog.dylib
+  else
+    mv parser_tmp $out/lib/libtree-sitter-systemverilog.so
+  fi
+  cp -r queries/* $out/queries/
+  runHook postInstall
+'';
+
+
+
             meta = with pkgs.lib; {
               description = "Tree-sitter grammar for SystemVerilog (IEEE 1800)";
               homepage = "https://github.com/gmlarumbe/tree-sitter-systemverilog";
